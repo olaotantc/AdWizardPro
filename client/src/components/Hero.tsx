@@ -44,26 +44,37 @@ export default function Hero() {
         </div>
 
         <div className="relative">
-          <div className="bg-gradient-to-br from-primary/5 to-primary/10 p-8 rounded-xl shadow-xl backdrop-blur">
-            <div className="aspect-[4/3] bg-card rounded-lg overflow-hidden border border-border relative grid grid-cols-2 gap-0.5">
-              <div className="relative bg-muted flex items-center justify-center">
-                <img 
-                  src={productImage} 
-                  alt="Product before" 
-                  className="w-full h-full object-contain p-4"
-                />
-                <div className="absolute top-3 left-3 px-2.5 py-1 bg-background/90 backdrop-blur-sm rounded-md">
-                  <span className="text-xs font-medium text-muted-foreground">Before</span>
+          <div className="bg-gradient-to-br from-primary/5 to-primary/10 p-8 rounded-xl shadow-xl">
+            <div className="space-y-4">
+              <div className="relative bg-gradient-to-br from-muted/50 to-muted rounded-lg overflow-hidden border border-border">
+                <div className="aspect-video flex items-center justify-center p-8">
+                  <img 
+                    src={productImage} 
+                    alt="Product before" 
+                    className="max-w-[280px] w-full h-auto object-contain"
+                  />
+                </div>
+                <div className="absolute top-4 left-4 px-3 py-1.5 bg-background/90 backdrop-blur-sm rounded-md border border-border">
+                  <span className="text-sm font-medium text-muted-foreground">Before</span>
                 </div>
               </div>
-              <div className="relative bg-background flex items-center justify-center">
-                <img 
-                  src={mockupImage} 
-                  alt="AI generated ad" 
-                  className="w-full h-full object-contain"
-                />
-                <div className="absolute top-3 right-3 px-2.5 py-1 bg-primary/90 backdrop-blur-sm rounded-md">
-                  <span className="text-xs font-medium text-primary-foreground">After</span>
+              
+              <div className="flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                  <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-primary"></div>
+                </div>
+              </div>
+              
+              <div className="relative bg-background rounded-lg overflow-hidden border-2 border-primary/20">
+                <div className="aspect-video">
+                  <img 
+                    src={mockupImage} 
+                    alt="AI generated ad" 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="absolute top-4 right-4 px-3 py-1.5 bg-primary backdrop-blur-sm rounded-md">
+                  <span className="text-sm font-medium text-primary-foreground">After - AI Generated</span>
                 </div>
               </div>
             </div>
