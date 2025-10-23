@@ -1,14 +1,16 @@
-import { Download, Instagram, Facebook, FileImage } from "lucide-react";
+import { Download, FileImage } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { SiFacebook, SiInstagram } from "react-icons/si";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const exportPresets = [
-  { id: 'ig-square', name: 'Instagram Post', icon: SiInstagram, aspect: '1:1', size: '1080x1080' },
-  { id: 'ig-story', name: 'Instagram Story', icon: SiInstagram, aspect: '9:16', size: '1080x1920' },
-  { id: 'fb-feed', name: 'Facebook Feed', icon: SiFacebook, aspect: '1.91:1', size: '1200x628' },
-  { id: 'fb-story', name: 'Facebook Story', icon: SiFacebook, aspect: '9:16', size: '1080x1920' },
+  { id: 'instagram-post', name: 'Instagram Post', icon: SiInstagram, aspect: '1:1', size: '1080x1080' },
+  { id: 'instagram-story', name: 'Instagram Story', icon: SiInstagram, aspect: '9:16', size: '1080x1920' },
+  { id: 'facebook-feed', name: 'Facebook Feed', icon: SiFacebook, aspect: '1.91:1', size: '1200x628' },
+  { id: 'facebook-story', name: 'Facebook Story', icon: SiFacebook, aspect: '9:16', size: '1080x1920' },
 ];
 
 interface ExportPanelProps {
@@ -16,8 +18,30 @@ interface ExportPanelProps {
 }
 
 export default function ExportPanel({ projectId }: ExportPanelProps) {
+  const { toast } = useToast();
+
+  const exportMutation = useMutation({
+    mutationFn: async (format: string) => {
+      const res = await apiRequest('POST', `/api/projects/${projectId}/export`, { format });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: 'Export ready!',
+        description: `Your ${data.format} export has been generated.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Export failed',
+        description: 'Please ensure your project has all required elements.',
+        variant: 'destructive',
+      });
+    },
+  });
+
   const handleExport = (presetId: string) => {
-    console.log('Exporting:', presetId, 'for project:', projectId);
+    exportMutation.mutate(presetId);
   };
 
   return (
@@ -55,6 +79,7 @@ export default function ExportPanel({ projectId }: ExportPanelProps) {
                   size="sm"
                   variant="ghost"
                   onClick={() => handleExport(preset.id)}
+                  disabled={exportMutation.isPending}
                   data-testid={`button-export-${preset.id}`}
                 >
                   <Download className="w-4 h-4" />
@@ -67,11 +92,12 @@ export default function ExportPanel({ projectId }: ExportPanelProps) {
         <div className="pt-4 border-t border-border">
           <Button 
             className="w-full gap-2" 
-            onClick={() => handleExport('all')}
+            onClick={() => handleExport('all-formats')}
+            disabled={exportMutation.isPending}
             data-testid="button-export-all"
           >
             <FileImage className="w-4 h-4" />
-            Export All Formats
+            {exportMutation.isPending ? 'Exporting...' : 'Export All Formats'}
           </Button>
         </div>
       </CardContent>
