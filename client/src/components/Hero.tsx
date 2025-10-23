@@ -25,7 +25,7 @@ export default function Hero() {
             Export professional ads ready for Instagram, Facebook, and more.
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link href="/editor">
+            <Link href="/dashboard">
               <Button size="lg" className="text-lg min-h-[56px] px-8 gap-2" data-testid="button-start-creating">
                 <Upload className="w-5 h-5" />
                 Start Creating
