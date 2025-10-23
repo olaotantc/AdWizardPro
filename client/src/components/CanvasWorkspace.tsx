@@ -1,0 +1,132 @@
+import { useState } from "react";
+import { ZoomIn, ZoomOut, Maximize2, Layers, Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import mockupImage from "@assets/generated_images/Lifestyle_ad_mockup_example_a39148b1.png";
+
+interface Layer {
+  id: string;
+  name: string;
+  visible: boolean;
+}
+
+export default function CanvasWorkspace() {
+  const [zoom, setZoom] = useState(100);
+  const [layers, setLayers] = useState<Layer[]>([
+    { id: '1', name: 'Background', visible: true },
+    { id: '2', name: 'Model', visible: true },
+    { id: '3', name: 'Product', visible: true },
+  ]);
+
+  const handleZoomIn = () => {
+    setZoom(prev => Math.min(prev + 10, 200));
+    console.log('Zoom in:', zoom + 10);
+  };
+
+  const handleZoomOut = () => {
+    setZoom(prev => Math.max(prev - 10, 50));
+    console.log('Zoom out:', zoom - 10);
+  };
+
+  const handleFitToScreen = () => {
+    setZoom(100);
+    console.log('Fit to screen');
+  };
+
+  const toggleLayer = (id: string) => {
+    setLayers(prev =>
+      prev.map(layer =>
+        layer.id === id ? { ...layer, visible: !layer.visible } : layer
+      )
+    );
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between p-4 border-b border-border bg-card">
+        <div className="flex items-center gap-2">
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={handleZoomOut}
+            data-testid="button-zoom-out"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </Button>
+          <span className="text-[14px] font-medium text-foreground min-w-[60px] text-center">
+            {zoom}%
+          </span>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={handleZoomIn}
+            data-testid="button-zoom-in"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={handleFitToScreen}
+            data-testid="button-fit-screen"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </Button>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Layers className="w-4 h-4 text-muted-foreground" />
+          <span className="text-[14px] font-medium text-muted-foreground">
+            {layers.filter(l => l.visible).length} / {layers.length} layers
+          </span>
+        </div>
+      </div>
+      
+      <div className="flex-1 relative overflow-hidden bg-muted/30">
+        <div className="absolute inset-0 flex items-center justify-center p-8">
+          <div
+            className="relative bg-background rounded-lg shadow-xl"
+            style={{ transform: `scale(${zoom / 100})` }}
+          >
+            <img
+              src={mockupImage}
+              alt="Canvas preview"
+              className="max-w-[600px] w-full h-auto rounded-lg"
+            />
+          </div>
+        </div>
+      </div>
+      
+      <Card className="m-4 p-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 mb-3">
+            <Layers className="w-4 h-4 text-muted-foreground" />
+            <span className="text-[14px] font-semibold text-foreground">Layers</span>
+          </div>
+          {layers.map((layer) => (
+            <div
+              key={layer.id}
+              className="flex items-center justify-between p-2 rounded-md hover-elevate transition-all"
+              data-testid={`layer-${layer.id}`}
+            >
+              <span className="text-[14px] text-foreground">{layer.name}</span>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => toggleLayer(layer.id)}
+                data-testid={`button-toggle-layer-${layer.id}`}
+              >
+                {layer.visible ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4 text-muted-foreground" />
+                )}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
