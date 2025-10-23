@@ -45,31 +45,14 @@ export default function Hero() {
 
         <div className="relative">
           <div className="bg-gradient-to-br from-primary/5 to-primary/10 p-8 rounded-xl shadow-xl backdrop-blur">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-4">
-                <div className="relative rounded-lg overflow-hidden bg-card border border-card-border p-3 hover-elevate transition-all duration-200">
-                  <img 
-                    src={productImage} 
-                    alt="Product example" 
-                    className="w-full h-auto rounded-md"
-                  />
-                  <div className="absolute top-2 right-2 px-2 py-1 bg-background/90 backdrop-blur-sm rounded-md">
-                    <span className="text-xs font-medium text-muted-foreground">Before</span>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="space-y-4 pt-6">
-                <div className="relative rounded-lg overflow-hidden bg-gradient-to-br from-primary/10 to-primary/20 border border-primary/30 p-3 hover-elevate transition-all duration-200">
-                  <img 
-                    src={mockupImage} 
-                    alt="AI generated ad mockup" 
-                    className="w-full h-auto rounded-md"
-                  />
-                  <div className="absolute top-2 right-2 px-2 py-1 bg-primary/90 backdrop-blur-sm rounded-md">
-                    <span className="text-xs font-medium text-primary-foreground">After</span>
-                  </div>
-                </div>
+            <div className="aspect-[4/3] bg-card rounded-lg overflow-hidden border border-border relative">
+              <img 
+                src={mockupImage} 
+                alt="AI generated ad mockup" 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute top-4 right-4 px-3 py-1.5 bg-primary/90 backdrop-blur-sm rounded-md">
+                <span className="text-xs font-medium text-primary-foreground">AI Generated Preview</span>
               </div>
             </div>
           </div>
