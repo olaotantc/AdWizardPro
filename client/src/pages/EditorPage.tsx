@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Save, ArrowLeft, Share2, Sparkles, Lightbulb } from "lucide-react";
+import { Save, ArrowLeft, Share2, Sparkles, Lightbulb, CheckCircle2, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useRoute } from "wouter";
 import UploadZone from "@/components/UploadZone";
@@ -234,6 +234,69 @@ export default function EditorPage() {
       <div className="flex-1 flex overflow-hidden">
         <aside className="w-[280px] border-r border-border bg-card overflow-y-auto">
           <div className="p-4 space-y-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-[14px]">Workflow Steps</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="flex items-start gap-2">
+                  {projectTitle && projectTitle !== 'Untitled Project' ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  )}
+                  <div className="flex-1">
+                    <p className="text-[13px] font-medium text-foreground">Name your project</p>
+                    <p className="text-[11px] text-muted-foreground">Give it a meaningful title</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start gap-2">
+                  {project.productImageUrl ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  )}
+                  <div className="flex-1">
+                    <p className="text-[13px] font-medium text-foreground">Upload product image</p>
+                    <p className="text-[11px] text-muted-foreground">Drop your product photo below</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start gap-2">
+                  {modelSuggestions.length > 0 ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  )}
+                  <div className="flex-1">
+                    <p className="text-[13px] font-medium text-foreground">Generate AI suggestions</p>
+                    <p className="text-[11px] text-muted-foreground">Click the AI Suggestions button</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start gap-2">
+                  {selectedModel || selectedPose || selectedScene ? (
+                    <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  )}
+                  <div className="flex-1">
+                    <p className="text-[13px] font-medium text-foreground">Select suggestions</p>
+                    <p className="text-[11px] text-muted-foreground">Choose models, poses, scenes</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start gap-2">
+                  <Circle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-[13px] font-medium text-foreground">Export your ad</p>
+                    <p className="text-[11px] text-muted-foreground">Download for social platforms</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
             <div>
               <h3 className="text-[14px] font-semibold text-foreground mb-3">
                 Upload Product
