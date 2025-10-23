@@ -60,7 +60,7 @@ export default function Hero() {
                 <img 
                   src={mockupImage} 
                   alt="AI generated ad" 
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
                 <div className="absolute top-3 right-3 px-2.5 py-1 bg-primary/90 backdrop-blur-sm rounded-md">
                   <span className="text-xs font-medium text-primary-foreground">After</span>
