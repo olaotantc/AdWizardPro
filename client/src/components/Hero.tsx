@@ -45,14 +45,26 @@ export default function Hero() {
 
         <div className="relative">
           <div className="bg-gradient-to-br from-primary/5 to-primary/10 p-8 rounded-xl shadow-xl backdrop-blur">
-            <div className="aspect-[4/3] bg-card rounded-lg overflow-hidden border border-border relative">
-              <img 
-                src={mockupImage} 
-                alt="AI generated ad mockup" 
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-4 right-4 px-3 py-1.5 bg-primary/90 backdrop-blur-sm rounded-md">
-                <span className="text-xs font-medium text-primary-foreground">AI Generated Preview</span>
+            <div className="aspect-[4/3] bg-card rounded-lg overflow-hidden border border-border relative grid grid-cols-2 gap-0.5">
+              <div className="relative bg-muted flex items-center justify-center">
+                <img 
+                  src={productImage} 
+                  alt="Product before" 
+                  className="w-full h-full object-contain p-4"
+                />
+                <div className="absolute top-3 left-3 px-2.5 py-1 bg-background/90 backdrop-blur-sm rounded-md">
+                  <span className="text-xs font-medium text-muted-foreground">Before</span>
+                </div>
+              </div>
+              <div className="relative bg-background flex items-center justify-center">
+                <img 
+                  src={mockupImage} 
+                  alt="AI generated ad" 
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute top-3 right-3 px-2.5 py-1 bg-primary/90 backdrop-blur-sm rounded-md">
+                  <span className="text-xs font-medium text-primary-foreground">After</span>
+                </div>
               </div>
             </div>
           </div>
