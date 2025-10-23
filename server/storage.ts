@@ -1,5 +1,14 @@
-import { type User, type InsertUser, type Project, type InsertProject, type Suggestion, type InsertSuggestion } from "@shared/schema";
+import { type User, type InsertUser, type Project, type ProjectDB, type InsertProject, type Suggestion, type InsertSuggestion } from "@shared/schema";
 import { randomUUID } from "crypto";
+
+// Helper to convert DB project to API project
+function serializeProject(project: ProjectDB): Project {
+  return {
+    ...project,
+    createdAt: project.createdAt.toISOString(),
+    updatedAt: project.updatedAt.toISOString(),
+  };
+}
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -9,7 +18,7 @@ export interface IStorage {
   createProject(project: InsertProject): Promise<Project>;
   getProject(id: string): Promise<Project | undefined>;
   getAllProjects(): Promise<Project[]>;
-  updateProject(id: string, updates: Partial<Project>): Promise<Project | undefined>;
+  updateProject(id: string, updates: Partial<ProjectDB>): Promise<Project | undefined>;
   deleteProject(id: string): Promise<boolean>;
   
   createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion>;
@@ -18,7 +27,7 @@ export interface IStorage {
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
-  private projects: Map<string, Project>;
+  private projects: Map<string, ProjectDB>;
   private suggestions: Map<string, Suggestion>;
 
   constructor() {
@@ -47,7 +56,7 @@ export class MemStorage implements IStorage {
   async createProject(insertProject: InsertProject): Promise<Project> {
     const id = randomUUID();
     const now = new Date();
-    const project: Project = {
+    const project: ProjectDB = {
       id,
       title: insertProject.title,
       productImageUrl: insertProject.productImageUrl || null,
@@ -58,31 +67,32 @@ export class MemStorage implements IStorage {
       updatedAt: now,
     };
     this.projects.set(id, project);
-    return project;
+    return serializeProject(project);
   }
 
   async getProject(id: string): Promise<Project | undefined> {
-    return this.projects.get(id);
+    const project = this.projects.get(id);
+    return project ? serializeProject(project) : undefined;
   }
 
   async getAllProjects(): Promise<Project[]> {
-    return Array.from(this.projects.values()).sort(
-      (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
-    );
+    return Array.from(this.projects.values())
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .map(serializeProject);
   }
 
-  async updateProject(id: string, updates: Partial<Project>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<ProjectDB>): Promise<Project | undefined> {
     const project = this.projects.get(id);
     if (!project) return undefined;
 
-    const updated: Project = {
+    const updated: ProjectDB = {
       ...project,
       ...updates,
       id,
       updatedAt: new Date(),
     };
     this.projects.set(id, updated);
-    return updated;
+    return serializeProject(updated);
   }
 
   async deleteProject(id: string): Promise<boolean> {

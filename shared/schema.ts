@@ -49,7 +49,17 @@ export const insertSuggestionSchema = createInsertSchema(suggestions).omit({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
-export type Project = typeof projects.$inferSelect;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
-export type Suggestion = typeof suggestions.$inferSelect;
 export type InsertSuggestion = z.infer<typeof insertSuggestionSchema>;
+
+// Database types (with Date objects)
+export type ProjectDB = typeof projects.$inferSelect;
+export type SuggestionDB = typeof suggestions.$inferSelect;
+
+// API types (with serialized dates as strings for network transfer)
+export type Project = Omit<ProjectDB, 'createdAt' | 'updatedAt'> & {
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Suggestion = SuggestionDB;

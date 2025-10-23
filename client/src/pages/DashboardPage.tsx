@@ -15,7 +15,7 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [, setLocation] = useLocation();
 
-  const { data: projects, isLoading } = useQuery<Project[]>({
+  const { data: projects, isLoading, error } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
   });
 
@@ -46,16 +46,17 @@ export default function DashboardPage() {
     project.title.toLowerCase().includes(searchQuery.toLowerCase())
   ) || [];
 
-  const formatDate = (date: Date) => {
+  const formatDate = (dateString: string) => {
     const now = new Date();
-    const diff = now.getTime() - new Date(date).getTime();
+    const date = new Date(dateString);
+    const diff = now.getTime() - date.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const days = Math.floor(hours / 24);
     
     if (hours < 1) return 'Just now';
     if (hours < 24) return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
     if (days < 7) return `${days} day${days !== 1 ? 's' : ''} ago`;
-    return new Date(date).toLocaleDateString();
+    return date.toLocaleDateString();
   };
 
   return (
@@ -102,7 +103,16 @@ export default function DashboardPage() {
           </div>
         </div>
         
-        {isLoading ? (
+        {error ? (
+          <div className="text-center py-16">
+            <p className="text-destructive mb-4">
+              Failed to load projects. Please try again.
+            </p>
+            <Button onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          </div>
+        ) : isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
               <div key={i} className="space-y-3">

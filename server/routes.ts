@@ -198,14 +198,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { format } = req.body;
       
-      // Placeholder for actual export logic
+      if (!format) {
+        return res.status(400).json({ error: "Format is required" });
+      }
+
+      const validFormats = ['instagram-post', 'instagram-story', 'facebook-feed', 'facebook-story', 'all-formats'];
+      if (!validFormats.includes(format)) {
+        return res.status(400).json({ error: "Invalid format" });
+      }
+
+      // For now, simulate export generation
+      // In a real implementation, this would use Canvas/image processing libraries
+      const timestamp = Date.now();
+      const downloadUrl = `/exports/${req.params.id}-${format}-${timestamp}.png`;
+      
       res.json({
         success: true,
         format,
-        downloadUrl: `/exports/${req.params.id}-${format}.png`,
-        message: `Export for ${format} format is ready`
+        downloadUrl,
+        message: `Export for ${format} ready for download`
       });
     } catch (error) {
+      console.error("Error exporting project:", error);
       res.status(500).json({ error: "Failed to export project" });
     }
   });

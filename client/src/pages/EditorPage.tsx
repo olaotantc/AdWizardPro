@@ -26,12 +26,12 @@ export default function EditorPage() {
   const [selectedScene, setSelectedScene] = useState<string | null>(null);
   const [projectTitle, setProjectTitle] = useState('');
 
-  const { data: project, isLoading: projectLoading } = useQuery<Project>({
+  const { data: project, isLoading: projectLoading, error: projectError } = useQuery<Project>({
     queryKey: ['/api/projects', projectId],
     enabled: !!projectId,
   });
 
-  const { data: suggestions, isLoading: suggestionsLoading } = useQuery<Suggestion[]>({
+  const { data: suggestions, isLoading: suggestionsLoading, error: suggestionsError } = useQuery<Suggestion[]>({
     queryKey: ['/api/projects', projectId, 'suggestions'],
     enabled: !!projectId,
   });
@@ -87,6 +87,13 @@ export default function EditorPage() {
       });
       toast({ title: 'Image uploaded successfully' });
     },
+    onError: () => {
+      toast({
+        title: 'Upload failed',
+        description: 'Please check the file format and try again.',
+        variant: 'destructive',
+      });
+    },
   });
 
   useEffect(() => {
@@ -119,6 +126,20 @@ export default function EditorPage() {
         <div className="text-center space-y-4">
           <Skeleton className="h-8 w-48 mx-auto" />
           <Skeleton className="h-4 w-32 mx-auto" />
+        </div>
+      </div>
+    );
+  }
+
+  if (projectError) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <h1 className="text-2xl font-bold">Failed to load project</h1>
+          <p className="text-muted-foreground">There was an error loading this project.</p>
+          <Link href="/dashboard">
+            <Button>Return to Dashboard</Button>
+          </Link>
         </div>
       </div>
     );
@@ -229,6 +250,24 @@ export default function EditorPage() {
                       <p className="text-sm text-muted-foreground">
                         Upload a product image to get AI suggestions
                       </p>
+                    </CardContent>
+                  </Card>
+                ) : suggestionsError ? (
+                  <Card>
+                    <CardContent className="p-6 text-center space-y-3">
+                      <p className="text-sm text-destructive font-medium">
+                        Failed to load suggestions
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        There was an error loading AI suggestions for this project.
+                      </p>
+                      <Button 
+                        size="sm" 
+                        onClick={handleGenerateSuggestions}
+                        disabled={generateSuggestionsMutation.isPending}
+                      >
+                        Retry
+                      </Button>
                     </CardContent>
                   </Card>
                 ) : suggestionsLoading ? (
