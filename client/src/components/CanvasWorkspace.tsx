@@ -126,7 +126,7 @@ export default function CanvasWorkspace({ productImage }: CanvasWorkspaceProps) 
               onClick={() => toggleLayer(layer.id)}
               data-testid={`layer-${layer.id}`}
             >
-              <span className={`text-[14px] ${layer.visible ? 'text-foreground' : 'text-muted-foreground'}`}>
+              <span className={`text-[14px] transition-all ${layer.visible ? 'text-foreground' : 'text-muted-foreground opacity-60 line-through'}`}>
                 {layer.name}
               </span>
               <Button
