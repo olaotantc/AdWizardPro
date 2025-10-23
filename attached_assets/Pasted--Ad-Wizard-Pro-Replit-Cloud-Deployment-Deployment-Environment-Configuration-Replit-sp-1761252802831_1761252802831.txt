@@ -1,0 +1,170 @@
+# Ad Wizard Pro - Replit Cloud Deployment
+
+## 🚀 Deployment & Environment Configuration
+
+**Replit-specific setup:**
+- Configure environment variables in Secrets
+- Set up package.json with correct start scripts
+- Configure Replit to auto-start on file changes
+- Ensure production-ready error handling
+- Set up proper port configuration (Replit auto-assigns ports)
+
+## 🏗️ Cloud Architecture
+
+### Tech Stack
+- Frontend: Next.js (React + TypeScript), Tailwind/CSS-in-JS for tokens.\n- Backend: Serverless functions (Vercel/Netlify), orchestration layer for AI calls.\n- Database: Supabase (Postgres) for relational data, RLS for access control.\n- Storage: Supabase Storage or S3-compatible buckets for assets and exports.\n- Queue/Workers: Lightweight job queue (Supabase edge functions or external serverless queue).\n- AI/3rd-party: Nanobanana, Freepik, Placeit, remove.bg (or segmentation model).\n- Billing: Stripe.\n- Monitoring: Sentry + Prometheus/Hosted dashboards.
+
+### High-level Architecture (text diagram)
+
+User Browser (Next.js SSR/CSR)
+  -> Upload to Signed Storage (Supabase Storage / S3)
+  -> Serverless Function (Orchestrator) triggers Suggestion Job
+    -> Suggestion Engine (calls Nanobanana + heuristics + diversity module)
+    -> Results stored in Postgres (Supabase) and pushed to frontend via REST + realtime subscription
+  -> When user requests full composite: enqueue Composite Job -> Worker
+    -> Worker pulls assets, runs segmentation (remove.bg or model), lighting harmonizer, mockup placement -> stores composite in Storage -> updates job status via webhook/DB
+  -> Asset Search calls (Freepik/Placeit) proxied via serverless endpoints (license capture) -> user licenses asset -> license metadata saved
+  -> Export: serverless function bundles images + license + release PDFs -> provides download link
+
+Security: JWT via Supabase, RLS policies for object access, encryption at rest for stored releases/licenses.
+
+## 🔧 Feature Implementation
+
+**Implement with cloud deployment in mind:**
+
+### MoSCoW Prioritization
+
+Must have
+- Image Upload and Smart Analysis: product detection, metadata extraction, signed uploads.\n- Automated Ad Suggestion Engine: model/pose/scene suggestions with ranked payloads and metadata.\n- Canvas & Real-Time Preview: interactive canvas with layer controls and instant visual feedback.\n- Multi-Platform Export: presets for social platforms, export package including license files.\n- Licensing & Model Release Capture: store releases and attach to exports.
+
+Should have
+- Creative Asset Integration: search & license Freepik, Nanobanana, Placeit assets in-app.\n- Basic Compositing Pipeline: background removal and basic lighting harmonization for common product types.\n- Diversity & Bias Mitigation: sampling and fairness checks in suggestion outputs.
+
+Could have
+- Canva Export Integration: push/pull templates with metadata.\n- Human-in-the-loop Review Tool: admin interface for QA fixes and re-processing.\n- Advanced lighting/grading presets for premium plan.
+
+Won't have (MVP)
+- Full in-house photorealistic rendering for all edge-case reflective/transparent products.\n- Mobile-native app (web responsive only at MVP).
+
+## 📦 Dependencies & Cloud Services
+
+### Key Integrations & Notes
+
+- Freepik API
+  - Purpose: asset search, preview, license purchase metadata.\n  - Auth: API key / OAuth (provider dependent).\n  - Rate limits: provider docs (TBD) — implement client-side caching and server-side throttling.\n  - Cost: pay-per-license; plan for caching to reduce calls.
+
+- Nanobanana API
+  - Purpose: AI-assisted mockup generation, pose suggestions.\n  - Auth: API key.\n  - Rate limits: medium; implement retry/backoff and request batching.\n  - Cost: per-call generation; cache commonly used outputs.
+
+- Placeit API
+  - Purpose: lifestyle mockups and auto-placement templates.\n  - Auth: API key / account.\n  - Rate limits and licensing: typically per-template; ensure license metadata stored.\n
+- Canva API
+  - Purpose: import/export templates and advanced editing handoff.\n  - Auth: OAuth2.\n  - Rate limits: moderate; ensure export size and payload match Canva requirements.
+
+- Supabase (Auth, Postgres, Storage)
+  - Purpose: user auth, DB, storage, real-time notifications.\n  - Auth: service role / JWT; RLS policies required for secure object access.\n  - Rate limits: Supabase plan limits (TBD).\n
+- Stripe
+  - Purpose: subscription billing & metering for paid API usage.\n  - Auth: API keys.\n  - Webhooks: secure and idempotent handling required.
+
+- Compositing / Segmentation Providers (examples)
+  - remove.bg or in-house segmentation model for background removal.\n  - Auth: API key for external providers.\n  - Rate limits/cost: high if used at scale — plan queuing & caching.\n
+Operational Integration Notes
+- All third-party API keys stored in encrypted secrets manager.\n- Implement centralized rate-limiter (per-user & per-provider) and adaptive backoff.\n- Maintain license metadata and embed into export bundles for auditability.\n- Webhooks: register endpoints for async callbacks; validate with HMAC or shared secrets.
+
+**REPLIT DEPLOYMENT NOTES:**
+- All dependencies must be specified in package.json
+- Use environment variables for API keys (never hardcode)
+- Ensure all external services are accessible from cloud
+- Test CORS settings for external API calls
+
+## 🎨 UI/UX Implementation Guide
+
+Part 1: Visual Design System
+
+#### Hero Section Specifications
+- Container: 1200px max-width centered. Inner grid: left uploader column 420px, right live mockup canvas flexible (approx 640px).\n- CSS gradient overlay: linear-gradient(180deg, rgba(0,0,0,0.0) 0%, rgba(0,0,0,0.25) 100%).\n- Headline: Inter Bold 28px / 36px, subheadline Inter Medium 18px / 26px.\n- CTA: Primary button height 44px, radius 8px, background primary color, white text, left-aligned icon optional. Two CTAs: Upload (primary) and Explore Templates (secondary).\n
+#### Complete Color System (semantic)
+- Background: #FFFFFF (page bg).\n- Surface: #F8FAFC (cards/panels).\n- Border: #E6EEF8 (default), #CBD5E1 (focused subtle).\n- Text Primary: #0B1F2F; Text Secondary: #516B82.\n- Primary: #0B4F9B (default), Hover: #083E7A, Active: #062E5C; Contrast vs white: 4.8:1 (passes AA for 14px+).\n- Secondary: #0B7285; Hover: #095B68.\n- Success: #10B981; Error: #EF4444; Disabled: #CBD5E1.\n- Focus ring: 2px solid primary at 40% opacity.\n
+#### Typography Scale (Inter)
+- Display: Inter 40px / 48px / weight 700.\n- H1: Inter 28px / 36px / 700.\n- H2: Inter 18px / 26px / 600.\n- H3: Inter 16px / 22px / 600.\n- Body Large: Inter 15px / 22px / 400.\n- Body Regular: Inter 14px / 20px / 400.\n- Caption: Inter 12px / 16px / 400, letter-spacing 0.2px.\n
+#### Component Library (tokens + specs)
+- Buttons: Height 44px, padding 0 16px, radius 8px, min-width 88px. Primary: primary bg/white text; Secondary: transparent/primary border. Hover: scale(1.03) & 200ms cubic-bezier(0.4,0,0.2,1).\n- Inputs: Height 40px, padding 8px 12px, border radius 8px, border 1px solid border token. Focus: 2px primary ring.\n- Cards: Radius 12px, padding 16px, background surface, shadow: 0 4px 10px rgba(11,79,155,0.06) for elevation.\n- Avatars: 40px/32px circular, border 2px on active state.\n- Badges: 10px radius, small caps, padding 4px 8px.\n- Modals: Max-width 880px, overlay rgba(0,0,0,0.45), close button top-right.\n- Canvas: Padding 12px, background neutral (#F7FAFC), snap grid optional for product placement.\n
+#### Layout System
+- Grid: CSS Grid base with 12 columns for content; main product creation view uses a 3-column responsive grid: left rail 280px, center canvas flexible, right utility panel 320px on desktop.\n- Breakpoints: >=1200px desktop 3-col; 768-1199px tablet 2-col (rail collapsible); <768px mobile single column with collapsible toolbars.\n- Spacing scale: 4/8/12/16/24/32/40/64 px.\n
+#### Interaction Patterns
+- Motion: 200ms standard transitions, easing cubic-bezier(0.4,0,0.2,1).\n- Hover: scale(1.03) on interactive cards/buttons.\n- Drag-and-drop: lift transform translateY(-8px) and 16px shadow.\n- Crossfade for compositing updates: 300ms opacity transition.\n- Loading: skeletons for panels, spinner for long-running composite jobs, progress bar for exports.\n
+Part 2: Application Structure
+
+#### Screen Breakdown
+- Landing / Marketing site\n- Auth: Sign up / Login / Password Reset / Email Verification\n- Dashboard / Workspace (projects list)\n- Project / Ad Creator Canvas (core experience)\n- Asset Library & Search (Freepik, Nanobanana, Placeit)\n- Suggestions Panel (models, poses, scenes)\n- Licensing & Releases Manager\n- Admin: Composites Review & Job Queue Monitor\n- Account & Billing\n- Settings & Integrations\n
+#### Page Layouts (key pages)
+- Landing: Top nav, hero split preview, feature highlights grid, footer.\n- Dashboard: Left sidebar nav, main grid with recent projects, quick-create CTA, usage metrics card.\n- Ad Creator Canvas: Top bar (project title, save, export), left uploader/asset rail, center canvas, right suggestions & customization panel, bottom timeline/versions.\n- Asset Library: Search bar, filter chips (license type, orientation), results grid with license badge and add/preview actions.\n- Licensing & Releases: List of captured releases, button to create release, attach release to project export.\n
+#### Component Hierarchy (example)
+App
+  - NavBar
+  - Router
+  - WorkspacePage
+    - SidebarNav
+    - MainContent
+      - ProjectHeader
+      - CanvasArea
+        - CanvasViewport
+        - LayerControls
+      - RightPanel
+        - SuggestionsPanel
+        - CustomizePanel
+  - Footer
+
+#### User Flows
+- New User Journey: Landing -> Sign up -> Email verification -> Onboarding tips -> Dashboard -> Upload product -> Suggestions -> Preview composite -> Edit -> Export.\n- Authentication Flow: Login -> Supabase auth -> Optional OAuth -> Redirect to intended project/dashboard.\n- Main Feature Flow: Dashboard -> New Project -> Upload image -> Backend triggers suggestion job -> Suggestions displayed -> User picks model/pose/scene -> Live preview (lightweight) -> Request full composite (queued) -> Composite ready notification -> Edit & Export.\n
+#### Wireframe Descriptions (key screens)
+- Ad Creator Screen: Top: breadcrumb + project title + save/export buttons. Left: vertical rail (uploader, recent uploads, assets). Center: large canvas with rulers, zoom control on top-right. Right: stacked panels: Suggestions (carousel of model/pose/scene), Customization (text, colors, layout presets), Licensing (selected assets and license badges). Bottom: job status bar and version history.
+
+- Asset Library Screen: Search bar at top, filter row, grid results with 3-up on tablet / 5-up on desktop, each card shows thumbnail, license type, add button.
+
+- Admin Review: Table of flagged composites with thumbnail, reason, user/project link, actions: approve/re-run/request human fix.
+
+## 👥 User Flows & Production UX
+
+### Personas (condensed)
+
+| Persona | Description |
+|---|---|
+| eCommerce Sellers | Small business owners needing fast ad creation for product listings and social ads. |
+| Social Media Influencers | Creators who need quick, brandable visuals. |
+| Marketing Agencies | Teams producing multiple client ads, requiring correctness and licensing. |
+| Freelance Creatives | Designers needing a time-saving mockup tool with exportable assets. |
+| Startup Founders | Founders seeking polished product visuals without studio costs. |
+
+### User Stories & Acceptance Criteria
+
+| User Story | Acceptance Criteria |
+|---|---|
+| As a user, I can upload a product image and get suggestions for models, poses, and scenes. | - Upload accepts JPG/PNG/WEBP up to configured size.\n- System returns ranked list of at least 6 model profiles, 6 poses, 6 scenes within 3s (p95).\n- Each suggestion includes metadata (gender, age-range, ethnicity, reason, confidence score). |
+| As a user, I can preview a composite with chosen model/pose/scene in the live canvas. | - Preview renders a composite placeholder within 6s and full composite within background job status.\n- Live canvas supports zoom/pan, layer toggle, and shows licensing badges. |
+| As a user, I can customize text, color, and layout and export assets for social platforms. | - Export provides PNG/JPEG/MP4 and social-aspect presets (IG 1:1, FB 1.91:1, Stories 9:16).\n- Export package includes asset files and license/release bundle. |
+| As an admin, I can review flagged low-quality composites and accept/re-run them. | - Admin UI lists flagged jobs with retry and override options.\n- Re-running updates job state and notifies original user when ready. |
+| As a user, I can license a Freepik/Placeit asset inside the flow and see license metadata. | - Search shows license type and accept button.\n- Export includes a license file and usage metadata. |
+| As a user, I can capture model release consent and attach it to the project. | - Release form auto-populates user & model fields, stores signed PDF and metadata, and is linked to export. |
+
+(Edge cases: transparent/reflective products route to human-in-loop or specialized pipeline.)
+
+## ⚡ Performance Optimization for Cloud
+
+**Cloud deployment best practices:**
+- Optimize bundle size for faster cold starts
+- Implement proper caching strategies
+- Use CDN for static assets when possible
+- Monitor memory usage (Replit has resource limits)
+- Implement health check endpoints
+
+## ✅ Production Quality Standards
+
+Measurable acceptance criteria for MVP launch
+
+- Core flow completeness: Upload -> suggestions -> select -> preview -> enqueue composite -> export. All steps pass E2E tests.\n- Suggestion latency: Ranked suggestions returned under 3s (p95) for 80% test sample.\n- Composite quality: >=85% of automated composites pass internal QA sampling (visual checks).\n- Licensing: Every exported asset includes license metadata and attached license files when applicable.\n- Releases: Model release capture available and downloadable; releases are linked to any export that used a paid model/real photostand-in.\n- Security: Supabase RLS policies in place; secrets not checked into repo; CI runs security linting.\n- Testing: Unit coverage for critical modules (>=70% for backend suggestion/composite logic), E2E tests for main flow included in CI.\n- Observability: Error reporting (Sentry) and dashboards for job queue length, API latency, and third-party API spend live.\n- Performance: Canvas interactions responsive (UI frame budget), full composite processing SLAs documented (expected time ranges) and monitored.\n- Documentation: README, deployment runbook, API spec for integrations, and admin instructions provided.\n
+All above must be verified in staging before staged rollout.
+
+## 📋 Project Overview
+
+Problem: eCommerce sellers and marketers need a fast way to create realistic, diverse, and legally-compliant product ads without hiring studios or designers. Solution: A Canva-like web app that accepts a product image, then auto-suggests model profiles, poses, and scene backgrounds and performs AI-assisted compositing, licensing capture, and export-ready mockups. Tech approach: Next.js frontend + Supabase backend, serverless workers for AI integrations and compositing, and connectors to Freepik, Nanobanana, Placeit, and Canva APIs for assets and exports.
