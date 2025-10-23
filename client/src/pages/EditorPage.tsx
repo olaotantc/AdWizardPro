@@ -103,8 +103,33 @@ export default function EditorPage() {
   }, [project]);
 
   const handleSave = () => {
+    const trimmedTitle = projectTitle.trim();
+    
+    if (!trimmedTitle) {
+      toast({
+        title: 'Project name required',
+        description: 'Please give your project a name before saving.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    if (trimmedTitle === 'Untitled Project') {
+      toast({
+        title: 'Please rename your project',
+        description: 'Give your project a meaningful name before saving.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
     if (projectTitle !== project?.title) {
       updateProjectMutation.mutate({ title: projectTitle });
+    } else {
+      toast({
+        title: 'No changes to save',
+        description: 'The project title has not been modified.',
+      });
     }
   };
 
