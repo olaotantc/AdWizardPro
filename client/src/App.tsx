@@ -13,7 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={HomePage} />
       <Route path="/dashboard" component={DashboardPage} />
-      <Route path="/editor" component={EditorPage} />
+      <Route path="/editor/:id" component={EditorPage} />
       <Route component={NotFound} />
     </Switch>
   );

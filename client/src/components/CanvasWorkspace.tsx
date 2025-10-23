@@ -11,7 +11,11 @@ interface Layer {
   visible: boolean;
 }
 
-export default function CanvasWorkspace() {
+interface CanvasWorkspaceProps {
+  productImage?: string;
+}
+
+export default function CanvasWorkspace({ productImage }: CanvasWorkspaceProps) {
   const [zoom, setZoom] = useState(100);
   const [layers, setLayers] = useState<Layer[]>([
     { id: '1', name: 'Background', visible: true },
@@ -89,11 +93,17 @@ export default function CanvasWorkspace() {
             className="relative bg-background rounded-lg shadow-xl"
             style={{ transform: `scale(${zoom / 100})` }}
           >
-            <img
-              src={mockupImage}
-              alt="Canvas preview"
-              className="max-w-[600px] w-full h-auto rounded-lg"
-            />
+            {productImage ? (
+              <img
+                src={productImage}
+                alt="Product preview"
+                className="max-w-[600px] w-full h-auto rounded-lg"
+              />
+            ) : (
+              <div className="w-[600px] h-[400px] flex items-center justify-center bg-muted rounded-lg">
+                <p className="text-muted-foreground">Upload a product to begin</p>
+              </div>
+            )}
           </div>
         </div>
       </div>

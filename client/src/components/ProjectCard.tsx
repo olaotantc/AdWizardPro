@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 interface ProjectCardProps {
   id: string;
   title: string;
-  thumbnail: string;
+  thumbnail?: string;
   status: 'draft' | 'processing' | 'completed';
   updatedAt: string;
   platforms?: string[];
@@ -42,11 +42,17 @@ export default function ProjectCard({
     >
       <CardContent className="p-0">
         <div className="aspect-video relative overflow-hidden rounded-t-lg bg-muted">
-          <img
-            src={thumbnail}
-            alt={title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+          {thumbnail ? (
+            <img
+              src={thumbnail}
+              alt={title}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+              No preview
+            </div>
+          )}
           <div className="absolute top-2 right-2">
             <Button
               size="icon"

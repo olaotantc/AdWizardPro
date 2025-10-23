@@ -11,9 +11,13 @@ const exportPresets = [
   { id: 'fb-story', name: 'Facebook Story', icon: SiFacebook, aspect: '9:16', size: '1080x1920' },
 ];
 
-export default function ExportPanel() {
+interface ExportPanelProps {
+  projectId: string;
+}
+
+export default function ExportPanel({ projectId }: ExportPanelProps) {
   const handleExport = (presetId: string) => {
-    console.log('Exporting:', presetId);
+    console.log('Exporting:', presetId, 'for project:', projectId);
   };
 
   return (

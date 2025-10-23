@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2 } from "lucide-react";
 
 interface SuggestionCardProps {
-  image: string;
+  image?: string;
   title: string;
   subtitle?: string;
   confidence?: number;
@@ -38,15 +38,17 @@ export default function SuggestionCard({
       )}
       
       <CardContent className="p-0">
-        <div className="aspect-square relative overflow-hidden rounded-t-lg bg-muted">
-          <img
-            src={image}
-            alt={title}
-            className="w-full h-full object-cover"
-          />
-        </div>
+        {image && (
+          <div className="aspect-square relative overflow-hidden rounded-t-lg bg-muted">
+            <img
+              src={image}
+              alt={title}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
         
-        <div className="p-4 space-y-2">
+        <div className={`p-4 space-y-2 ${!image ? 'pt-4' : ''}`}>
           <div>
             <h4 className="text-[14px] font-semibold text-foreground">
               {title}

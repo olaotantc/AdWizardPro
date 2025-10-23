@@ -1,47 +1,141 @@
-import { useState } from "react";
-import { Save, ArrowLeft, Share2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Save, ArrowLeft, Share2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Link, useRoute } from "wouter";
 import UploadZone from "@/components/UploadZone";
 import CanvasWorkspace from "@/components/CanvasWorkspace";
 import SuggestionCard from "@/components/SuggestionCard";
 import ExportPanel from "@/components/ExportPanel";
 import ThemeToggle from "@/components/ThemeToggle";
-import modelImage from "@assets/generated_images/Model_selection_grid_72996d0e.png";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-//todo: remove mock functionality
-const mockSuggestions = {
-  models: [
-    { id: '1', title: 'Professional Model', subtitle: 'Age 25-30', confidence: 95, badges: ['Female', 'Casual'] },
-    { id: '2', title: 'Business Professional', subtitle: 'Age 30-35', confidence: 88, badges: ['Male', 'Formal'] },
-    { id: '3', title: 'Lifestyle Model', subtitle: 'Age 20-25', confidence: 92, badges: ['Female', 'Active'] },
-  ],
-  poses: [
-    { id: '1', title: 'Standing Natural', subtitle: 'Relaxed', confidence: 90, badges: ['Natural'] },
-    { id: '2', title: 'Action Shot', subtitle: 'Dynamic', confidence: 85, badges: ['Energetic'] },
-    { id: '3', title: 'Sitting Casual', subtitle: 'Comfortable', confidence: 87, badges: ['Relaxed'] },
-  ],
-  scenes: [
-    { id: '1', title: 'Modern Studio', subtitle: 'White background', confidence: 94, badges: ['Clean', 'Bright'] },
-    { id: '2', title: 'Urban Outdoor', subtitle: 'City backdrop', confidence: 89, badges: ['Modern'] },
-    { id: '3', title: 'Home Interior', subtitle: 'Cozy setting', confidence: 91, badges: ['Warm'] },
-  ],
-};
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { Project, Suggestion } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
 
 export default function EditorPage() {
-  const [selectedModel, setSelectedModel] = useState<string | null>('1');
+  const [, params] = useRoute("/editor/:id");
+  const projectId = params?.id;
+  const { toast } = useToast();
+  
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [selectedPose, setSelectedPose] = useState<string | null>(null);
   const [selectedScene, setSelectedScene] = useState<string | null>(null);
+  const [projectTitle, setProjectTitle] = useState('');
+
+  const { data: project, isLoading: projectLoading } = useQuery<Project>({
+    queryKey: ['/api/projects', projectId],
+    enabled: !!projectId,
+  });
+
+  const { data: suggestions, isLoading: suggestionsLoading } = useQuery<Suggestion[]>({
+    queryKey: ['/api/projects', projectId, 'suggestions'],
+    enabled: !!projectId,
+  });
+
+  const updateProjectMutation = useMutation({
+    mutationFn: async (updates: Partial<Project>) => {
+      const res = await apiRequest('PATCH', `/api/projects/${projectId}`, updates);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId] });
+      toast({ title: 'Project saved successfully' });
+    },
+  });
+
+  const generateSuggestionsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', `/api/projects/${projectId}/generate-suggestions`, {});
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'suggestions'] });
+      toast({ 
+        title: 'AI suggestions generated!',
+        description: 'Smart suggestions for your product are ready.'
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Failed to generate suggestions',
+        description: 'Please make sure you have uploaded a product image.',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('image', file);
+      
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!res.ok) throw new Error('Upload failed');
+      return await res.json();
+    },
+    onSuccess: async (data) => {
+      await updateProjectMutation.mutateAsync({ 
+        productImageUrl: data.url 
+      });
+      toast({ title: 'Image uploaded successfully' });
+    },
+  });
+
+  useEffect(() => {
+    if (project) {
+      setProjectTitle(project.title);
+    }
+  }, [project]);
 
   const handleSave = () => {
-    console.log('Project saved');
+    if (projectTitle !== project?.title) {
+      updateProjectMutation.mutate({ title: projectTitle });
+    }
   };
 
-  const handleShare = () => {
-    console.log('Share project');
+  const handleGenerateSuggestions = () => {
+    generateSuggestionsMutation.mutate();
   };
+
+  const handleFileUpload = (file: File) => {
+    uploadMutation.mutate(file);
+  };
+
+  const modelSuggestions = suggestions?.filter(s => s.type === 'models') || [];
+  const poseSuggestions = suggestions?.filter(s => s.type === 'poses') || [];
+  const sceneSuggestions = suggestions?.filter(s => s.type === 'scenes') || [];
+
+  if (projectLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <Skeleton className="h-8 w-48 mx-auto" />
+          <Skeleton className="h-4 w-32 mx-auto" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Project not found</h1>
+          <Link href="/dashboard">
+            <Button>Return to Dashboard</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen flex flex-col bg-background">
@@ -56,12 +150,15 @@ export default function EditorPage() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
           </Link>
-          <div>
-            <h1 className="text-[16px] font-semibold text-foreground">
-              Product Ad Creator
-            </h1>
-            <p className="text-[12px] text-muted-foreground">
-              Unsaved changes
+          <div className="flex items-center gap-2">
+            <Input
+              value={projectTitle}
+              onChange={(e) => setProjectTitle(e.target.value)}
+              className="h-8 text-[16px] font-semibold border-none focus-visible:ring-1"
+              data-testid="input-project-title"
+            />
+            <p className="text-[12px] text-muted-foreground whitespace-nowrap">
+              {updateProjectMutation.isPending ? 'Saving...' : project.status}
             </p>
           </div>
         </div>
@@ -71,16 +168,18 @@ export default function EditorPage() {
             variant="outline" 
             size="sm" 
             className="gap-2"
-            onClick={handleShare}
-            data-testid="button-share"
+            onClick={handleGenerateSuggestions}
+            disabled={!project.productImageUrl || generateSuggestionsMutation.isPending}
+            data-testid="button-generate-suggestions"
           >
-            <Share2 className="w-4 h-4" />
-            Share
+            <Sparkles className="w-4 h-4" />
+            {generateSuggestionsMutation.isPending ? 'Generating...' : 'AI Suggestions'}
           </Button>
           <Button 
             size="sm" 
             className="gap-2"
             onClick={handleSave}
+            disabled={updateProjectMutation.isPending}
             data-testid="button-save"
           >
             <Save className="w-4 h-4" />
@@ -96,13 +195,19 @@ export default function EditorPage() {
               <h3 className="text-[14px] font-semibold text-foreground mb-3">
                 Upload Product
               </h3>
-              <UploadZone />
+              <UploadZone 
+                onFileSelect={handleFileUpload}
+                currentImage={project.productImageUrl || undefined}
+                isUploading={uploadMutation.isPending}
+              />
             </div>
           </div>
         </aside>
         
         <main className="flex-1 overflow-hidden">
-          <CanvasWorkspace />
+          <CanvasWorkspace 
+            productImage={project.productImageUrl || undefined}
+          />
         </main>
         
         <aside className="w-[320px] border-l border-border bg-card overflow-y-auto">
@@ -118,69 +223,108 @@ export default function EditorPage() {
               </TabsList>
               
               <TabsContent value="suggestions" className="space-y-4 mt-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-[14px]">Models</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {mockSuggestions.models.map((model) => (
-                      <SuggestionCard
-                        key={model.id}
-                        image={modelImage}
-                        title={model.title}
-                        subtitle={model.subtitle}
-                        confidence={model.confidence}
-                        badges={model.badges}
-                        selected={selectedModel === model.id}
-                        onClick={() => setSelectedModel(model.id)}
-                      />
+                {!project.productImageUrl ? (
+                  <Card>
+                    <CardContent className="p-6 text-center">
+                      <p className="text-sm text-muted-foreground">
+                        Upload a product image to get AI suggestions
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : suggestionsLoading ? (
+                  <div className="space-y-4">
+                    {[1, 2, 3].map((i) => (
+                      <Card key={i}>
+                        <CardHeader>
+                          <Skeleton className="h-4 w-20" />
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                          <Skeleton className="h-20 w-full" />
+                          <Skeleton className="h-20 w-full" />
+                        </CardContent>
+                      </Card>
                     ))}
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-[14px]">Poses</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {mockSuggestions.poses.map((pose) => (
-                      <SuggestionCard
-                        key={pose.id}
-                        image={modelImage}
-                        title={pose.title}
-                        subtitle={pose.subtitle}
-                        confidence={pose.confidence}
-                        badges={pose.badges}
-                        selected={selectedPose === pose.id}
-                        onClick={() => setSelectedPose(pose.id)}
-                      />
-                    ))}
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-[14px]">Scenes</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {mockSuggestions.scenes.map((scene) => (
-                      <SuggestionCard
-                        key={scene.id}
-                        image={modelImage}
-                        title={scene.title}
-                        subtitle={scene.subtitle}
-                        confidence={scene.confidence}
-                        badges={scene.badges}
-                        selected={selectedScene === scene.id}
-                        onClick={() => setSelectedScene(scene.id)}
-                      />
-                    ))}
-                  </CardContent>
-                </Card>
+                  </div>
+                ) : modelSuggestions.length === 0 ? (
+                  <Card>
+                    <CardContent className="p-6 text-center space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        No suggestions yet
+                      </p>
+                      <Button 
+                        size="sm" 
+                        onClick={handleGenerateSuggestions}
+                        disabled={generateSuggestionsMutation.isPending}
+                      >
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Generate AI Suggestions
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <>
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-[14px]">Models</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {modelSuggestions.map((model) => (
+                          <SuggestionCard
+                            key={model.id}
+                            title={model.title}
+                            subtitle={model.subtitle || ''}
+                            confidence={parseInt(model.confidence || '0')}
+                            badges={model.badges || []}
+                            selected={selectedModel === model.id}
+                            onClick={() => setSelectedModel(model.id)}
+                          />
+                        ))}
+                      </CardContent>
+                    </Card>
+                    
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-[14px]">Poses</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {poseSuggestions.map((pose) => (
+                          <SuggestionCard
+                            key={pose.id}
+                            title={pose.title}
+                            subtitle={pose.subtitle || ''}
+                            confidence={parseInt(pose.confidence || '0')}
+                            badges={pose.badges || []}
+                            selected={selectedPose === pose.id}
+                            onClick={() => setSelectedPose(pose.id)}
+                          />
+                        ))}
+                      </CardContent>
+                    </Card>
+                    
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-[14px]">Scenes</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {sceneSuggestions.map((scene) => (
+                          <SuggestionCard
+                            key={scene.id}
+                            title={scene.title}
+                            subtitle={scene.subtitle || ''}
+                            confidence={parseInt(scene.confidence || '0')}
+                            badges={scene.badges || []}
+                            selected={selectedScene === scene.id}
+                            onClick={() => setSelectedScene(scene.id)}
+                          />
+                        ))}
+                      </CardContent>
+                    </Card>
+                  </>
+                )}
               </TabsContent>
               
               <TabsContent value="export" className="mt-4">
-                <ExportPanel />
+                <ExportPanel projectId={projectId || ''} />
               </TabsContent>
             </Tabs>
           </div>

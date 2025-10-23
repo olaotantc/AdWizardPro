@@ -3,12 +3,13 @@ import { Card } from "@/components/ui/card";
 import { useState } from "react";
 
 interface UploadZoneProps {
-  onUpload?: (file: File) => void;
+  onFileSelect?: (file: File) => void;
+  currentImage?: string;
+  isUploading?: boolean;
 }
 
-export default function UploadZone({ onUpload }: UploadZoneProps) {
+export default function UploadZone({ onFileSelect, currentImage, isUploading }: UploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -27,18 +28,14 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
     const imageFile = files.find(file => file.type.startsWith('image/'));
     
     if (imageFile) {
-      setUploadedFile(imageFile);
-      onUpload?.(imageFile);
-      console.log('File uploaded:', imageFile.name);
+      onFileSelect?.(imageFile);
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setUploadedFile(file);
-      onUpload?.(file);
-      console.log('File selected:', file.name);
+      onFileSelect?.(file);
     }
   };
 
@@ -59,22 +56,34 @@ export default function UploadZone({ onUpload }: UploadZoneProps) {
           type="file"
           className="hidden"
           accept="image/jpeg,image/png,image/webp"
-          onChange={handleFileSelect}
+          onChange={handleFileChange}
           data-testid="input-file-upload"
+          disabled={isUploading}
         />
         
         <div className="flex flex-col items-center gap-4 text-center">
-          {uploadedFile ? (
+          {isUploading ? (
+            <>
+              <div className="w-16 h-16 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Upload className="w-8 h-8 text-primary animate-pulse" />
+              </div>
+              <div>
+                <p className="text-[15px] font-medium text-foreground mb-1">
+                  Uploading...
+                </p>
+              </div>
+            </>
+          ) : currentImage ? (
             <>
               <div className="w-16 h-16 rounded-lg bg-primary/10 flex items-center justify-center">
                 <FileImage className="w-8 h-8 text-primary" />
               </div>
               <div>
                 <p className="text-[15px] font-medium text-foreground mb-1">
-                  {uploadedFile.name}
+                  Image uploaded
                 </p>
                 <p className="text-[12px] text-muted-foreground">
-                  {(uploadedFile.size / 1024 / 1024).toFixed(2)} MB
+                  Click to replace
                 </p>
               </div>
             </>
