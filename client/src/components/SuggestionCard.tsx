@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2 } from "lucide-react";
+import type { MouseEvent } from "react";
 
 interface SuggestionCardProps {
   image?: string;
@@ -21,12 +22,17 @@ export default function SuggestionCard({
   selected = false,
   onClick,
 }: SuggestionCardProps) {
+  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    onClick?.();
+  };
+
   return (
     <Card
-      className={`relative cursor-pointer transition-all duration-200 hover-elevate ${
-        selected ? 'ring-2 ring-primary' : ''
+      className={`relative cursor-pointer transition-all duration-200 hover-elevate active-elevate-2 ${
+        selected ? 'ring-2 ring-primary shadow-lg' : ''
       }`}
-      onClick={onClick}
+      onClick={handleClick}
       data-testid="card-suggestion"
     >
       {selected && (

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Save, ArrowLeft, Share2, Sparkles } from "lucide-react";
+import { Save, ArrowLeft, Share2, Sparkles, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useRoute } from "wouter";
 import UploadZone from "@/components/UploadZone";
@@ -160,10 +160,6 @@ export default function EditorPage() {
 
   return (
     <div className="h-screen flex flex-col bg-background">
-      <div className="flex items-center justify-end p-2 absolute top-0 right-0 z-50">
-        <ThemeToggle />
-      </div>
-      
       <header className="flex items-center justify-between px-6 py-3 border-b border-border bg-card">
         <div className="flex items-center gap-4">
           <Link href="/dashboard">
@@ -206,6 +202,7 @@ export default function EditorPage() {
             <Save className="w-4 h-4" />
             Save
           </Button>
+          <ThemeToggle />
         </div>
       </header>
       
@@ -302,6 +299,15 @@ export default function EditorPage() {
                   </Card>
                 ) : (
                   <>
+                    <div className="bg-primary/10 border border-primary/20 rounded-lg p-3 mb-4">
+                      <div className="flex items-center gap-2">
+                        <Lightbulb className="w-4 h-4 text-primary" />
+                        <p className="text-[12px] text-primary font-medium">
+                          Click on suggestions below to select them for your ad
+                        </p>
+                      </div>
+                    </div>
+                    
                     <Card>
                       <CardHeader>
                         <CardTitle className="text-[14px]">Models</CardTitle>

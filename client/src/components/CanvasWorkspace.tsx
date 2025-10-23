@@ -110,21 +110,32 @@ export default function CanvasWorkspace({ productImage }: CanvasWorkspaceProps) 
       
       <Card className="m-4 p-4">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 mb-3">
-            <Layers className="w-4 h-4 text-muted-foreground" />
-            <span className="text-[14px] font-semibold text-foreground">Layers</span>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-muted-foreground" />
+              <span className="text-[14px] font-semibold text-foreground">Layers</span>
+            </div>
           </div>
+          <p className="text-[12px] text-muted-foreground mb-3">
+            Control which elements appear in your ad. Click the eye icon to show/hide layers.
+          </p>
           {layers.map((layer) => (
             <div
               key={layer.id}
-              className="flex items-center justify-between p-2 rounded-md hover-elevate transition-all"
+              className="flex items-center justify-between p-2 rounded-md hover-elevate transition-all cursor-pointer"
+              onClick={() => toggleLayer(layer.id)}
               data-testid={`layer-${layer.id}`}
             >
-              <span className="text-[14px] text-foreground">{layer.name}</span>
+              <span className={`text-[14px] ${layer.visible ? 'text-foreground' : 'text-muted-foreground'}`}>
+                {layer.name}
+              </span>
               <Button
                 size="icon"
                 variant="ghost"
-                onClick={() => toggleLayer(layer.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleLayer(layer.id);
+                }}
                 data-testid={`button-toggle-layer-${layer.id}`}
               >
                 {layer.visible ? (
