@@ -100,15 +100,55 @@ export default function CanvasWorkspace({
       <div className="flex-1 relative overflow-hidden bg-muted/30">
         <div className="absolute inset-0 flex items-center justify-center p-8">
           <div
-            className="relative bg-background rounded-lg shadow-xl"
+            className="relative bg-background rounded-lg shadow-xl overflow-hidden"
             style={{ transform: `scale(${zoom / 100})` }}
           >
             {productImage ? (
-              <img
-                src={productImage}
-                alt="Product preview"
-                className="max-w-[600px] w-full h-auto rounded-lg"
-              />
+              <div className="relative w-[600px] h-[400px]">
+                {hasSelections && (
+                  <div className="absolute top-4 left-4 z-10">
+                    <div className="bg-primary/90 text-primary-foreground px-3 py-1.5 rounded-md text-[12px] font-medium">
+                      Ad Preview
+                    </div>
+                  </div>
+                )}
+                
+                {layers.find(l => l.id === '1')?.visible && selectedSceneImage && (
+                  <img
+                    src={selectedSceneImage}
+                    alt="Background scene"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+                
+                {layers.find(l => l.id === '2')?.visible && (selectedModelImage || selectedPoseImage) && (
+                  <img
+                    src={selectedModelImage || selectedPoseImage}
+                    alt="Model"
+                    className="absolute inset-0 w-full h-full object-contain opacity-80"
+                  />
+                )}
+                
+                {layers.find(l => l.id === '3')?.visible && (
+                  <div className="absolute inset-0 flex items-center justify-center p-8">
+                    <img
+                      src={productImage}
+                      alt="Product"
+                      className="max-w-[300px] max-h-[300px] w-auto h-auto object-contain drop-shadow-2xl"
+                    />
+                  </div>
+                )}
+                
+                {!hasSelections && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <img
+                      src={productImage}
+                      alt="Product preview"
+                      className="max-w-full max-h-full w-auto h-auto object-contain"
+                    />
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="w-[600px] h-[400px] flex items-center justify-center bg-muted rounded-lg">
                 <p className="text-muted-foreground">Upload a product to begin</p>
