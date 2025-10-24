@@ -1,6 +1,19 @@
 import { useState, useEffect } from "react";
-import { Save, ArrowLeft, Share2, Sparkles, Lightbulb, CheckCircle2, Circle } from "lucide-react";
+import { Save, ArrowLeft, Share2, Sparkles, Lightbulb, CheckCircle2, Circle, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+import femaleModel1 from "@assets/stock_images/professional_female__47b645a1.jpg";
+import femaleModel2 from "@assets/stock_images/professional_female__038d6bde.jpg";
+import femaleModel3 from "@assets/stock_images/professional_female__08517873.jpg";
+import maleModel1 from "@assets/stock_images/professional_male_mo_f93669b9.jpg";
+import maleModel2 from "@assets/stock_images/professional_male_mo_8b2d8cd1.jpg";
+import maleModel3 from "@assets/stock_images/professional_male_mo_ff9bdf97.jpg";
+import studio1 from "@assets/stock_images/modern_minimalist_st_c5d89618.jpg";
+import studio2 from "@assets/stock_images/modern_minimalist_st_489c00b6.jpg";
+import studio3 from "@assets/stock_images/modern_minimalist_st_deeac321.jpg";
+import urban1 from "@assets/stock_images/urban_outdoor_citysc_19cb69b8.jpg";
+import urban2 from "@assets/stock_images/urban_outdoor_citysc_c97df02a.jpg";
+import urban3 from "@assets/stock_images/urban_outdoor_citysc_1e786a39.jpg";
 import { Link, useRoute } from "wouter";
 import UploadZone from "@/components/UploadZone";
 import CanvasWorkspace from "@/components/CanvasWorkspace";
@@ -9,6 +22,14 @@ import ExportPanel from "@/components/ExportPanel";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Project, Suggestion } from "@shared/schema";
@@ -141,9 +162,53 @@ export default function EditorPage() {
     uploadMutation.mutate(file);
   };
 
-  const modelSuggestions = suggestions?.filter(s => s.type === 'models') || [];
-  const poseSuggestions = suggestions?.filter(s => s.type === 'poses') || [];
-  const sceneSuggestions = suggestions?.filter(s => s.type === 'scenes') || [];
+  const getPreviewImage = (suggestion: Suggestion, index: number): string | undefined => {
+    const title = suggestion.title.toLowerCase();
+    
+    if (suggestion.type === 'models') {
+      if (title.includes('female') || title.includes('woman')) {
+        const images = [femaleModel1, femaleModel2, femaleModel3];
+        return images[index % images.length];
+      } else if (title.includes('male') || title.includes('man')) {
+        const images = [maleModel1, maleModel2, maleModel3];
+        return images[index % images.length];
+      }
+      const allModels = [femaleModel1, maleModel1, femaleModel2, maleModel2, femaleModel3, maleModel3];
+      return allModels[index % allModels.length];
+    }
+    
+    if (suggestion.type === 'poses') {
+      const allModels = [femaleModel1, maleModel1, femaleModel2, maleModel2, femaleModel3, maleModel3];
+      return allModels[index % allModels.length];
+    }
+    
+    if (suggestion.type === 'scenes') {
+      if (title.includes('studio') || title.includes('minimalist') || title.includes('white')) {
+        const images = [studio1, studio2, studio3];
+        return images[index % images.length];
+      } else if (title.includes('urban') || title.includes('city') || title.includes('outdoor')) {
+        const images = [urban1, urban2, urban3];
+        return images[index % images.length];
+      }
+      const allScenes = [studio1, studio2, studio3, urban1, urban2, urban3];
+      return allScenes[index % allScenes.length];
+    }
+    
+    return undefined;
+  };
+
+  const modelSuggestions = (suggestions?.filter(s => s.type === 'models') || []).map((s, i) => ({
+    ...s,
+    imageUrl: getPreviewImage(s, i)
+  }));
+  const poseSuggestions = (suggestions?.filter(s => s.type === 'poses') || []).map((s, i) => ({
+    ...s,
+    imageUrl: getPreviewImage(s, i)
+  }));
+  const sceneSuggestions = (suggestions?.filter(s => s.type === 'scenes') || []).map((s, i) => ({
+    ...s,
+    imageUrl: getPreviewImage(s, i)
+  }));
 
   if (projectLoading) {
     return (
@@ -227,6 +292,29 @@ export default function EditorPage() {
             <Save className="w-4 h-4" />
             Save
           </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button 
+                size="sm" 
+                variant="default"
+                className="gap-2"
+                disabled={!project.productImageUrl || modelSuggestions.length === 0}
+                data-testid="button-export-open"
+              >
+                <Download className="w-4 h-4" />
+                Export
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Export Your Ad</DialogTitle>
+                <DialogDescription>
+                  Choose a platform format to download your advertisement
+                </DialogDescription>
+              </DialogHeader>
+              <ExportPanel projectId={projectId || ''} />
+            </DialogContent>
+          </Dialog>
           <ThemeToggle />
         </div>
       </header>
@@ -313,22 +401,16 @@ export default function EditorPage() {
         <main className="flex-1 overflow-hidden">
           <CanvasWorkspace 
             productImage={project.productImageUrl || undefined}
+            selectedModelImage={modelSuggestions.find(m => m.id === selectedModel)?.imageUrl}
+            selectedPoseImage={poseSuggestions.find(p => p.id === selectedPose)?.imageUrl}
+            selectedSceneImage={sceneSuggestions.find(s => s.id === selectedScene)?.imageUrl}
+            hasSelections={!!(selectedModel || selectedPose || selectedScene)}
           />
         </main>
         
         <aside className="w-[320px] border-l border-border bg-card overflow-y-auto">
           <div className="p-4 space-y-4">
-            <Tabs defaultValue="suggestions">
-              <TabsList className="w-full">
-                <TabsTrigger value="suggestions" className="flex-1" data-testid="tab-suggestions">
-                  Suggestions
-                </TabsTrigger>
-                <TabsTrigger value="export" className="flex-1" data-testid="tab-export">
-                  Export
-                </TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="suggestions" className="space-y-4 mt-4">
+            <div className="space-y-4">
                 {!project.productImageUrl ? (
                   <Card>
                     <CardContent className="p-6 text-center">
@@ -404,6 +486,7 @@ export default function EditorPage() {
                         {modelSuggestions.map((model) => (
                           <SuggestionCard
                             key={model.id}
+                            image={model.imageUrl}
                             title={model.title}
                             subtitle={model.subtitle || ''}
                             confidence={parseInt(model.confidence || '0')}
@@ -423,6 +506,7 @@ export default function EditorPage() {
                         {poseSuggestions.map((pose) => (
                           <SuggestionCard
                             key={pose.id}
+                            image={pose.imageUrl}
                             title={pose.title}
                             subtitle={pose.subtitle || ''}
                             confidence={parseInt(pose.confidence || '0')}
@@ -442,6 +526,7 @@ export default function EditorPage() {
                         {sceneSuggestions.map((scene) => (
                           <SuggestionCard
                             key={scene.id}
+                            image={scene.imageUrl}
                             title={scene.title}
                             subtitle={scene.subtitle || ''}
                             confidence={parseInt(scene.confidence || '0')}
@@ -454,12 +539,7 @@ export default function EditorPage() {
                     </Card>
                   </>
                 )}
-              </TabsContent>
-              
-              <TabsContent value="export" className="mt-4">
-                <ExportPanel projectId={projectId || ''} />
-              </TabsContent>
-            </Tabs>
+            </div>
           </div>
         </aside>
       </div>

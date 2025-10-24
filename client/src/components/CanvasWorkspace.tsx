@@ -13,9 +13,19 @@ interface Layer {
 
 interface CanvasWorkspaceProps {
   productImage?: string;
+  selectedModelImage?: string;
+  selectedPoseImage?: string;
+  selectedSceneImage?: string;
+  hasSelections?: boolean;
 }
 
-export default function CanvasWorkspace({ productImage }: CanvasWorkspaceProps) {
+export default function CanvasWorkspace({ 
+  productImage, 
+  selectedModelImage, 
+  selectedPoseImage, 
+  selectedSceneImage,
+  hasSelections 
+}: CanvasWorkspaceProps) {
   const [zoom, setZoom] = useState(100);
   const [layers, setLayers] = useState<Layer[]>([
     { id: '1', name: 'Background', visible: true },
